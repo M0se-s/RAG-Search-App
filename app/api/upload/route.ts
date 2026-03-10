@@ -1,15 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
-import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import mammoth from "mammoth";
+import { GoogleGenAI } from "@google/genai";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const geminiKey = process.env.GOOGLE_API_KEY;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabaseStorage = createClient(url, serviceKey || anonKey);
 const supabase = createClient(url, anonKey);
-const openai = new OpenAI();
+
+const ai = new GoogleGenAI({});
 
 function safeDecodeURIComponent(str: string): string {
   try {
@@ -133,11 +135,14 @@ export async function POST(req: Request) {
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
 
-      // Generate embedding using OpenAI
+      // Generate embedding using Google AI
       // This converts the text chunk into a 1536-dimensional vector
-      const emb = await openai.embeddings.create({
-        model: "text-embedding-3-small",
-        input: chunk,
+      const emb = await ai.models.embedContent({
+        contents: [chunk],
+        model: "gemini-embedding-001",
+        config: {
+          outputDimensionality: 1536,
+        },
       });
 
       // Store chunk with embedding in database
@@ -155,7 +160,7 @@ export async function POST(req: Request) {
           file_path: filePath,
           file_url: urlData.publicUrl,
         },
-        embedding: JSON.stringify(emb.data[0].embedding),
+        embedding: JSON.stringify(emb.embeddings![0].values), // Store the embedding as a JSON string
       });
 
       if (error) {
