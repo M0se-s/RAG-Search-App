@@ -213,7 +213,3 @@ You’ll need, at minimum:
   - Only **.pdf**, **.docx**, and **.txt** are accepted
 
 ---
-
-## License
-
-Add a license if you plan to publish this publicly (MIT/Apache-2.0/etc.).
